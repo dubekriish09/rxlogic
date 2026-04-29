@@ -1,0 +1,20 @@
+[
+  {
+    "drug_a": "Metformin",
+    "drug_b": "Vitamin B12",
+    "type": "MONITOR",
+    "message": "Long-term Metformin may reduce Vitamin B12 absorption."
+  },
+  {
+    "drug_a": "Levothyroxine",
+    "drug_b": "Iron",
+    "type": "SEPARATE",
+    "message": "Iron reduces absorption of Levothyroxine. Separate by 4 hours."
+  },
+  {
+    "drug_a": "Aspirin",
+    "drug_b": "Warfarin",
+    "type": "HIGH_RISK",
+    "message": "Increased bleeding risk when combined."
+  }
+]
