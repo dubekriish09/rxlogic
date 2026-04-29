@@ -1,14 +1,12 @@
-"""
-Streamlit Frontend application.
-Connects to the FastAPI backend to display clinical triage cards.
-"""
 import os
 import streamlit as st
-import requests
 import json
+# --- IMPORT YOUR BACKEND DIRECTLY ---
+from backend.api import evaluate_patient_logic 
 
 BASE_DIR = os.path.dirname(os.path.dirname(__file__))
 
+# Load Data
 with open(os.path.join(BASE_DIR, "data", "medications.json")) as f:
     MEDS = json.load(f)
 
@@ -17,7 +15,6 @@ with open(os.path.join(BASE_DIR, "data", "conditions.json")) as f:
 
 with open(os.path.join(BASE_DIR, "data", "symptoms.json")) as f:
     SYMPTOMS = json.load(f)
-API_URL = "http://127.0.0.1:8000/api/v1/evaluate"
 
 st.set_page_config(page_title="Supplement CDS System", layout="wide")
 st.title("🩺 Evidence-Based Supplement Engine")
@@ -35,7 +32,7 @@ with col1:
         
         is_preg = False
         is_post_men = False
-        if sex == "Female":
+        if sex == "female": # Fixed case sensitivity
             phys_state = st.selectbox("Physiological State", ["None", "Pregnant", "Post-Menopausal"])
             is_preg = (phys_state == "Pregnant")
             is_post_men = (phys_state == "Post-Menopausal")
@@ -45,9 +42,7 @@ with col1:
         
         st.subheader("Clinical History")
         meds = st.multiselect("Active Medications", MEDS)
-
         conditions = st.multiselect("Conditions", CONDITIONS)
-
         symptoms = st.multiselect("Symptoms", SYMPTOMS)
         
         submitted = st.form_submit_button("Run Evaluation")
@@ -57,24 +52,20 @@ with col2:
     st.header("Triage Output")
     
     if submitted:
-        payload = {
-            "age": age,
-            "sex": sex,
-            "diet": diet,
-            "is_pregnant": is_preg,
-            "is_post_menopausal": is_post_men,
-            "hb_level": hb if hb > 0 else None,
-            "medications": meds,
-            "conditions": conditions,
-            "symptoms": symptoms
-        }
-        
         try:
             with st.spinner("Processing clinical logic..."):
-                response = requests.post(API_URL, json=payload)
-                st.write("Raw Response:", response.text)
-                response.raise_for_status()
-                data = response.json()
+                # --- DIRECT FUNCTION CALL (No more localhost URL!) ---
+                data = evaluate_patient_logic(
+                    age=age,
+                    sex=sex,
+                    diet=diet,
+                    is_pregnant=is_preg,
+                    is_post_menopausal=is_post_men,
+                    hb_level=hb if hb > 0 else None,
+                    medications=meds,
+                    conditions=conditions,
+                    symptoms=symptoms
+                )
                 
             recs = data.get("recommendations", [])
             
@@ -82,7 +73,6 @@ with col2:
                 st.info("No recommendations justified based on current profile. Adhere to a balanced diet.")
             else:
                 for idx, rec in enumerate(recs):
-                    # Style the card based on status
                     if "Strong" in rec["status"]:
                         st.success(f"### {idx+1}. {rec['supplement']} \n**{rec['status']}** (Score: {rec['final_score']})")
                     elif "Moderate" in rec["status"]:
@@ -108,8 +98,6 @@ with col2:
                         
                     st.divider()
 
-        except requests.exceptions.ConnectionError:
-            st.error("Cannot connect to backend. Is the FastAPI server running?")
         except Exception as e:
             st.error(f"An error occurred: {e}")
     else:
